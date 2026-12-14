@@ -1,446 +1,1040 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="uz">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content" />
-  <title>Lumina AI — Text Assistant</title>
-  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
-  <style>
-    :root {
-      --glass-bg: rgba(255, 255, 255, 0.08);
-      --glass-border: rgba(255, 255, 255, 0.22);
-      --glass-highlight: rgba(255, 255, 255, 0.42);
-      --text-main: #F8FAFC;
-      --text-muted: rgba(248, 250, 252, 0.65);
-      --accent-1: #60A5FA;
-      --accent-2: #A78BFA;
-    }
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Lumina AI</title>
+    <style>
+        :root {
+            --bg-main: #F7F6F2;
+            --bg-gradient: radial-gradient(circle at 12% 12%, #FFFFFF 0%, #F4F1EA 48%, #EAE5DA 100%);
+            --glass-bg: rgba(255, 253, 249, 0.74);
+            --glass-border: rgba(255, 255, 255, 0.92);
+            --glass-shadow: 0 8px 30px rgba(60, 55, 45, 0.06);
+            --text-primary: #1F1E1C;
+            --text-secondary: #6E6A63;
+            --user-bubble: rgba(234, 229, 219, 0.85);
+            --ai-bubble: rgba(255, 255, 255, 0.8);
+            --accent: #2C2B29;
+            --code-bg: #262523;
+            --code-text: #F4F1EA;
+        }
 
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      -webkit-tap-highlight-color: transparent;
-    }
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
 
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
-      background: #090D16;
-      color: var(--text-main);
-      display: flex;
-      flex-direction: column;
-      height: 100dvh;
-      overflow: hidden;
-      position: relative;
-    }
+        html, body {
+            height: 100%;
+            height: 100dvh;
+            background: var(--bg-main);
+            background-image: var(--bg-gradient);
+            color: var(--text-primary);
+            overflow: hidden;
+        }
 
-    /* Liquid Ambient Background */
-    .ambient-bg {
-      position: fixed;
-      inset: 0;
-      z-index: -1;
-      overflow: hidden;
-      background: radial-gradient(circle at top left, #111827, #070B14 70%);
-    }
-    .orb {
-      position: absolute;
-      border-radius: 50%;
-      filter: blur(70px);
-      opacity: 0.55;
-      animation: float 14s infinite ease-in-out alternate;
-    }
-    .orb-1 { width: 260px; height: 260px; background: #3B82F6; top: -60px; left: -60px; }
-    .orb-2 { width: 280px; height: 280px; background: #8B5CF6; bottom: 60px; right: -80px; animation-delay: -5s; }
-    .orb-3 { width: 200px; height: 200px; background: #06B6D4; top: 42%; left: 30%; opacity: 0.3; animation-delay: -9s; }
-    @keyframes float {
-      0% { transform: translate(0, 0) scale(1); }
-      100% { transform: translate(25px, -30px) scale(1.12); }
-    }
+        body {
+            display: flex;
+            flex-direction: column;
+        }
 
-    .liquid-glass {
-      background: var(--glass-bg);
-      backdrop-filter: blur(24px) saturate(180%);
-      -webkit-backdrop-filter: blur(24px) saturate(180%);
-      border: 1px solid var(--glass-border);
-      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35), inset 0 1px 1px var(--glass-highlight);
-    }
+        /* Liquid Glass Header */
+        header {
+            background: var(--glass-bg);
+            backdrop-filter: blur(22px);
+            -webkit-backdrop-filter: blur(22px);
+            border-bottom: 1px solid var(--glass-border);
+            padding: 12px 16px;
+            padding-top: max(12px, env(safe-area-inset-top));
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 2px 15px rgba(0, 0, 0, 0.02);
+            z-index: 20;
+            flex-shrink: 0;
+        }
 
-    /* Header */
-    header {
-      margin: 12px 12px 6px;
-      padding: 12px 16px;
-      border-radius: 26px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      z-index: 10;
-    }
-    .brand { display: flex; align-items: center; gap: 9px; }
-    .brand-dot {
-      width: 11px; height: 11px; border-radius: 50%;
-      background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
-      box-shadow: 0 0 12px var(--accent-1);
-    }
-    header h1 { font-size: 17px; font-weight: 600; letter-spacing: -0.2px; }
-    .header-btns { display: flex; gap: 8px; }
-    .glass-btn {
-      background: rgba(255, 255, 255, 0.1);
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
-      color: var(--text-main);
-      padding: 7px 13px;
-      border-radius: 999px;
-      font-size: 12.5px;
-      font-weight: 500;
-      cursor: pointer;
-      transition: transform 0.15s ease, background 0.2s ease;
-    }
-    .glass-btn:active { transform: scale(0.95); background: rgba(255, 255, 255, 0.18); }
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
 
-    /* Chat Area */
-    #chat {
-      flex: 1;
-      overflow-y: auto;
-      padding: 12px 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-      scroll-behavior: smooth;
-    }
-    #chat::-webkit-scrollbar { width: 0; }
+        .icon-btn {
+            width: 38px;
+            height: 38px;
+            border-radius: 12px;
+            border: 1px solid rgba(0, 0, 0, 0.06);
+            background: rgba(255, 255, 255, 0.72);
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: transform 0.15s ease, background 0.2s;
+        }
 
-    .msg {
-      max-width: 90%;
-      line-height: 1.6;
-      font-size: 15px;
-      word-wrap: break-word;
-      animation: fadeUp 0.25s ease;
-    }
-    @keyframes fadeUp {
-      from { opacity: 0; transform: translateY(8px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
+        .icon-btn:active {
+            transform: scale(0.92);
+        }
 
-    .msg.user {
-      align-self: flex-end;
-      padding: 12px 16px;
-      border-radius: 24px 24px 8px 24px;
-      background: linear-gradient(135deg, rgba(96, 165, 250, 0.35), rgba(167, 139, 250, 0.32));
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
-      border: 1px solid rgba(255, 255, 255, 0.28);
-      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2), inset 0 1px 1px rgba(255, 255, 255, 0.4);
-    }
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            user-select: none;
+            -webkit-user-select: none;
+            padding: 4px 6px;
+        }
 
-    .msg.ai {
-      align-self: flex-start;
-      width: 100%;
-      padding: 14px 16px;
-      border-radius: 24px 24px 24px 8px;
-      background: rgba(255, 255, 255, 0.06);
-      backdrop-filter: blur(22px) saturate(160%);
-      -webkit-backdrop-filter: blur(22px) saturate(160%);
-      border: 1px solid rgba(255, 255, 255, 0.15);
-      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.2), inset 0 1px 1px rgba(255, 255, 255, 0.2);
-    }
+        .logo-dot {
+            width: 11px;
+            height: 11px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #2C2B29, #7A756D);
+            box-shadow: 0 0 8px rgba(44, 43, 41, 0.22);
+        }
 
-    .msg.ai p { margin-bottom: 10px; }
-    .msg.ai p:last-child { margin-bottom: 0; }
-    .msg.ai ul, .msg.ai ol { padding-left: 20px; margin-bottom: 10px; }
-    .msg.ai pre {
-      background: rgba(0, 0, 0, 0.45);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      padding: 12px;
-      border-radius: 16px;
-      overflow-x: auto;
-      font-size: 13px;
-      margin: 10px 0;
-    }
+        .brand h1 {
+            font-size: 17px;
+            font-weight: 600;
+            letter-spacing: -0.3px;
+        }
 
-    .copy-bar { display: flex; justify-content: flex-end; margin-top: 8px; }
-    .copy-btn {
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      color: var(--text-muted);
-      font-size: 11.5px;
-      padding: 4px 10px;
-      border-radius: 999px;
-      cursor: pointer;
-    }
+        /* Sidebar */
+        #sidebar-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(30, 28, 25, 0.28);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            z-index: 40;
+            opacity: 0;
+            transition: opacity 0.25s ease;
+        }
 
-    /* Input Dock */
-    .input-wrap {
-      padding: 6px 12px calc(12px + env(safe-area-inset-bottom));
-    }
-    .input-bar {
-      display: flex;
-      align-items: flex-end;
-      gap: 8px;
-      padding: 8px 8px 8px 16px;
-      border-radius: 28px;
-    }
-    textarea {
-      flex: 1;
-      background: transparent;
-      border: none;
-      color: var(--text-main);
-      font-size: 15px;
-      font-family: inherit;
-      resize: none;
-      max-height: 120px;
-      padding: 8px 0;
-      outline: none;
-    }
-    textarea::placeholder { color: var(--text-muted); }
-    #sendBtn {
-      background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
-      color: #fff;
-      border: none;
-      border-radius: 999px;
-      padding: 10px 18px;
-      font-weight: 600;
-      font-size: 14px;
-      cursor: pointer;
-      box-shadow: 0 4px 16px rgba(96, 165, 250, 0.4), inset 0 1px 1px rgba(255, 255, 255, 0.5);
-      transition: transform 0.15s ease, opacity 0.2s ease;
-    }
-    #sendBtn:active { transform: scale(0.95); }
-    #sendBtn:disabled { opacity: 0.45; }
+        #sidebar-overlay.visible {
+            display: block;
+            opacity: 1;
+        }
 
-    /* Settings Modal */
-    #modal {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: rgba(5, 8, 16, 0.65);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-      z-index: 100;
-    }
-    .modal-box {
-      width: 100%;
-      max-width: 370px;
-      padding: 22px;
-      border-radius: 30px;
-      background: rgba(20, 26, 42, 0.78);
-      backdrop-filter: blur(28px) saturate(180%);
-      -webkit-backdrop-filter: blur(28px) saturate(180%);
-      border: 1px solid rgba(255, 255, 255, 0.22);
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5), inset 0 1px 1px rgba(255, 255, 255, 0.3);
-    }
-    .modal-box h3 { font-size: 18px; margin-bottom: 8px; }
-    .modal-box p { font-size: 13px; color: var(--text-muted); margin-bottom: 14px; line-height: 1.5; }
-    .modal-box input {
-      width: 100%;
-      padding: 12px 14px;
-      border-radius: 16px;
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      color: var(--text-main);
-      font-size: 14px;
-      outline: none;
-      margin-bottom: 16px;
-    }
-    .modal-actions { display: flex; justify-content: flex-end; gap: 10px; }
-  </style>
+        #sidebar {
+            position: fixed;
+            top: 0;
+            left: -290px;
+            width: 280px;
+            height: 100%;
+            height: 100dvh;
+            background: rgba(250, 248, 243, 0.94);
+            backdrop-filter: blur(28px);
+            -webkit-backdrop-filter: blur(28px);
+            border-right: 1px solid #FFFFFF;
+            box-shadow: 10px 0 35px rgba(40, 35, 25, 0.08);
+            z-index: 50;
+            display: flex;
+            flex-direction: column;
+            padding: 16px 14px;
+            padding-top: max(16px, env(safe-area-inset-top));
+            padding-bottom: max(16px, env(safe-area-inset-bottom));
+            transition: left 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        #sidebar.open {
+            left: 0;
+        }
+
+        .new-chat-btn {
+            width: 100%;
+            padding: 12px 14px;
+            border-radius: 16px;
+            border: 1px solid rgba(0, 0, 0, 0.08);
+            background: rgba(255, 255, 255, 0.92);
+            color: var(--text-primary);
+            font-size: 14px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
+            margin-bottom: 16px;
+        }
+
+        .new-chat-btn:active {
+            transform: scale(0.98);
+        }
+
+        .sidebar-title {
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            color: var(--text-secondary);
+            padding: 0 6px 8px;
+        }
+
+        #chat-list {
+            flex: 1;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .chat-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 12px;
+            border-radius: 14px;
+            font-size: 14px;
+            color: var(--text-primary);
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+
+        .chat-item:hover {
+            background: rgba(255, 255, 255, 0.65);
+        }
+
+        .chat-item.active {
+            background: rgba(232, 227, 217, 0.88);
+            font-weight: 500;
+        }
+
+        .chat-item-title {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            flex: 1;
+            padding-right: 8px;
+        }
+
+        .delete-chat-btn {
+            background: none;
+            border: none;
+            color: #969188;
+            font-size: 18px;
+            line-height: 1;
+            cursor: pointer;
+            padding: 4px 6px;
+            border-radius: 8px;
+        }
+
+        .delete-chat-btn:hover {
+            color: #C0392B;
+            background: rgba(0, 0, 0, 0.05);
+        }
+
+        /* Chat Area */
+        #chat-container {
+            flex: 1;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            padding: 18px 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .message-wrap {
+            display: flex;
+            flex-direction: column;
+            max-width: 88%;
+            animation: fadeIn 0.2s ease-out;
+        }
+
+        .message-wrap.user {
+            align-self: flex-end;
+            align-items: flex-end;
+        }
+
+        .message-wrap.ai {
+            align-self: flex-start;
+            align-items: flex-start;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .message {
+            padding: 12px 16px;
+            border-radius: 20px;
+            font-size: 15px;
+            line-height: 1.55;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            box-shadow: var(--glass-shadow);
+            width: 100%;
+        }
+
+        .user .message {
+            background: var(--user-bubble);
+            border: 1px solid rgba(255, 255, 255, 0.92);
+            border-bottom-right-radius: 6px;
+            white-space: pre-wrap;
+        }
+
+        .ai .message {
+            background: var(--ai-bubble);
+            border: 1px solid var(--glass-border);
+            border-bottom-left-radius: 6px;
+        }
+
+        /* Markdown styling inside AI messages */
+        .ai .message p { margin-bottom: 8px; }
+        .ai .message p:last-child { margin-bottom: 0; }
+        .ai .message strong { font-weight: 600; color: #121110; }
+        .ai .message code {
+            background: rgba(0, 0, 0, 0.06);
+            padding: 2px 5px;
+            border-radius: 6px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 13.5px;
+        }
+        .ai .message pre {
+            background: var(--code-bg);
+            color: var(--code-text);
+            padding: 12px;
+            border-radius: 12px;
+            overflow-x: auto;
+            margin: 8px 0;
+            font-size: 13px;
+            line-height: 1.45;
+        }
+        .ai .message pre code {
+            background: transparent;
+            padding: 0;
+            color: inherit;
+        }
+
+        .msg-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 5px;
+            padding-left: 6px;
+        }
+
+        .copy-btn {
+            background: none;
+            border: none;
+            font-size: 11.5px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 6px;
+            border-radius: 6px;
+        }
+
+        .copy-btn:active {
+            background: rgba(0, 0, 0, 0.06);
+        }
+
+        .cursor-blink::after {
+            content: '▋';
+            display: inline-block;
+            margin-left: 2px;
+            font-size: 13px;
+            color: var(--text-secondary);
+            animation: blink 0.8s infinite;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+
+        /* Input Area */
+        .input-wrapper {
+            padding: 10px 14px;
+            padding-bottom: max(16px, env(safe-area-inset-bottom));
+            background: linear-gradient(to top, rgba(247, 246, 242, 0.98) 60%, rgba(247, 246, 242, 0));
+            flex-shrink: 0;
+        }
+
+        .input-box {
+            display: flex;
+            align-items: flex-end;
+            gap: 10px;
+            background: rgba(255, 255, 255, 0.86);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            border: 1px solid rgba(255, 255, 255, 0.98);
+            border-radius: 26px;
+            padding: 8px 10px 8px 18px;
+            box-shadow: 0 10px 30px rgba(50, 45, 35, 0.07);
+        }
+
+        textarea {
+            flex: 1;
+            border: none;
+            background: transparent;
+            resize: none;
+            font-size: 16px; /* Mobil brauzerda auto-zoom oldini oladi */
+            line-height: 1.4;
+            max-height: 120px;
+            padding: 6px 0;
+            color: var(--text-primary);
+            outline: none;
+        }
+
+        textarea::placeholder {
+            color: #969188;
+        }
+
+        #send-btn {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            border: none;
+            background: var(--accent);
+            color: #FAF9F6;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: transform 0.15s ease, opacity 0.2s;
+            flex-shrink: 0;
+        }
+
+        #send-btn:active {
+            transform: scale(0.92);
+        }
+
+        #send-btn.stop-mode {
+            background: #57534E;
+        }
+
+        /* Yashirin Admin Modal */
+        #admin-modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(30, 28, 25, 0.35);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            z-index: 100;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .modal-card {
+            width: 100%;
+            max-width: 380px;
+            background: rgba(252, 250, 246, 0.96);
+            backdrop-filter: blur(25px);
+            border: 1px solid #FFFFFF;
+            border-radius: 24px;
+            padding: 24px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.14);
+        }
+
+        .modal-card h2 {
+            font-size: 17px;
+            margin-bottom: 6px;
+        }
+
+        .modal-card p {
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin-bottom: 16px;
+        }
+
+        .modal-card input, .modal-card select {
+            width: 100%;
+            padding: 12px 14px;
+            border-radius: 14px;
+            border: 1px solid rgba(0, 0, 0, 0.1);
+            background: rgba(255, 255, 255, 0.92);
+            font-size: 15px;
+            margin-bottom: 12px;
+            outline: none;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 6px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 12px;
+            border-radius: 14px;
+            border: none;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+        }
+
+        .btn-save {
+            background: var(--accent);
+            color: #FFF;
+        }
+
+        .btn-close {
+            background: rgba(0, 0, 0, 0.06);
+            color: var(--text-primary);
+        }
+    </style>
 </head>
 <body>
 
-<div class="ambient-bg">
-  <div class="orb orb-1"></div>
-  <div class="orb orb-2"></div>
-  <div class="orb orb-3"></div>
-</div>
+    <!-- Yon panel (Chatlar ro'yxati) -->
+    <div id="sidebar-overlay"></div>
+    <aside id="sidebar">
+        <button class="new-chat-btn" id="sidebar-new-chat">
+            <span>Yangi chat</span>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="12" y1="5" x2="12" y2="19"></line>
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+        </button>
+        <div class="sidebar-title">Suhbatlar ro'yxati</div>
+        <div id="chat-list"></div>
+    </aside>
 
-<header class="liquid-glass">
-  <div class="brand">
-    <div class="brand-dot"></div>
-    <h1>Lumina AI</h1>
-  </div>
-  <div class="header-btns">
-    <button class="glass-btn" onclick="clearChat()">New</button>
-    <button class="glass-btn" onclick="openSettings()">API Key</button>
-  </div>
-</header>
+    <!-- Yuqori panel -->
+    <header>
+        <div class="header-left">
+            <button class="icon-btn" id="menu-btn" aria-label="Menyu">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="3" y1="12" x2="21" y2="12"></line>
+                    <line x1="3" y1="6" x2="21" y2="6"></line>
+                    <line x1="3" y1="18" x2="21" y2="18"></line>
+                </svg>
+            </button>
+            <div class="brand" id="secret-admin-trigger">
+                <div class="logo-dot"></div>
+                <h1>Lumina AI</h1>
+            </div>
+        </div>
+        <button class="icon-btn" id="header-new-chat" aria-label="Yangi chat">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 20h9"></path>
+                <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+            </svg>
+        </button>
+    </header>
 
-<div id="chat">
-  <div class="msg ai">
-    Hello! I'm your text-only AI assistant. Tap <b>API Key</b> at the top right to connect your Gemini key and start chatting.
-  </div>
-</div>
+    <!-- Suhbat oynasi -->
+    <div id="chat-container"></div>
 
-<div class="input-wrap">
-  <div class="input-bar liquid-glass">
-    <textarea id="prompt" rows="1" placeholder="Ask anything..." oninput="autoResize(this)"></textarea>
-    <button id="sendBtn" onclick="sendMessage()">Send</button>
-  </div>
-</div>
-
-<div id="modal">
-  <div class="modal-box">
-    <h3>Gemini API Key</h3>
-    <p>Paste your key from <b>aistudio.google.com</b>. It stays safely stored on your device.</p>
-    <input type="password" id="apiKeyInput" placeholder="AIzaSy..." />
-    <div class="modal-actions">
-      <button class="glass-btn" onclick="closeSettings()">Cancel</button>
-      <button id="sendBtn" onclick="saveKey()">Save</button>
+    <!-- Xabar yozish maydoni -->
+    <div class="input-wrapper">
+        <div class="input-box">
+            <textarea id="prompt-input" rows="1" placeholder="Xabar yozing..."></textarea>
+            <button id="send-btn" aria-label="Yuborish"></button>
+        </div>
     </div>
-  </div>
-</div>
 
-<script>
-  let history = [];
-  let replyCount = 0;
-  const AD_EVERY_N_REPLIES = 4; // Har 4 ta javobdan keyin AdMob chaqiriladi
+    <!-- Faqat Admin uchun maxfiy oyna -->
+    <div id="admin-modal">
+        <div class="modal-card">
+            <h2>Admin Sozlamalari</h2>
+            <p>API kalit va modelni kiriting.</p>
+            <input type="password" id="api-key-input" placeholder="AIzaSy... API kalit">
+            <select id="model-select">
+                <option value="gemini-2.5-flash">gemini-2.5-flash (Tavsiya etiladi)</option>
+                <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite</option>
+                <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+            </select>
+            <div class="modal-actions">
+                <button class="btn btn-close" id="close-modal">Yopish</button>
+                <button class="btn btn-save" id="save-admin">Saqlash</button>
+            </div>
+        </div>
+    </div>
 
-  const chatEl = document.getElementById("chat");
-  const promptEl = document.getElementById("prompt");
-  const sendBtn = document.getElementById("sendBtn");
-
-  // GOOGLE ADMOB BRIDGE (Android APK bilan bog'lanish)
-  function triggerAdMob() {
-    // 1. Sketchware Pro / Android Studio WebView Bridge uchun:
-    if (window.Android && typeof window.Android.showInterstitial === "function") {
-      window.Android.showInterstitial();
-      return;
-    }
-    // 2. Kodular / Niotron / App Inventor WebView uchun:
-    if (window.AppInventor && typeof window.AppInventor.setWebViewString === "function") {
-      window.AppInventor.setWebViewString("SHOW_ADMOB_AD");
-      return;
-    }
-    // Brauzerda tekshirayotganda konsolda ko'rinadi:
-    console.log("AdMob Interstitial Triggered");
-  }
-
-  function autoResize(el) {
-    el.style.height = "auto";
-    el.style.height = Math.min(el.scrollHeight, 120) + "px";
-  }
-
-  function openSettings() {
-    document.getElementById("apiKeyInput").value = localStorage.getItem("gemini_api_key") || "";
-    document.getElementById("modal").style.display = "flex";
-  }
-
-  function closeSettings() {
-    document.getElementById("modal").style.display = "none";
-  }
-
-  function saveKey() {
-    const key = document.getElementById("apiKeyInput").value.trim();
-    localStorage.setItem("gemini_api_key", key);
-    closeSettings();
-    addMessage("API key saved. Ready to assist you!", "ai", false);
-  }
-
-  function clearChat() {
-    // Agar suhbat bo'lgan bo'lsa, chat oxirida (New bosilganda) AdMob ko'rsatadi
-    if (history.length >= 2) {
-      triggerAdMob();
-    }
-    history = [];
-    replyCount = 0;
-    chatEl.innerHTML = '<div class="msg ai">New conversation started. How can I help you today?</div>';
-  }
-
-  function copyText(btn, rawText) {
-    navigator.clipboard.writeText(rawText);
-    btn.textContent = "Copied!";
-    setTimeout(() => (btn.textContent = "Copy"), 1500);
-  }
-
-  function addMessage(text, role, withCopy = false) {
-    const div = document.createElement("div");
-    div.className = "msg " + role;
-
-    if (role === "ai") {
-      div.innerHTML = marked.parse(text);
-      if (withCopy) {
-        const bar = document.createElement("div");
-        bar.className = "copy-bar";
-        const btn = document.createElement("button");
-        btn.className = "copy-btn";
-        btn.textContent = "Copy";
-        btn.onclick = () => copyText(btn, text);
-        bar.appendChild(btn);
-        div.appendChild(bar);
-      }
-    } else {
-      div.innerHTML = text.replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\n/g, "<br>");
-    }
-
-    chatEl.appendChild(div);
-    chatEl.scrollTop = chatEl.scrollHeight;
-    return div;
-  }
-
-  async function sendMessage() {
-    const text = promptEl.value.trim();
-    if (!text) return;
-
-    const apiKey = localStorage.getItem("gemini_api_key");
-    if (!apiKey) {
-      openSettings();
-      return;
-    }
-
-    promptEl.value = "";
-    promptEl.style.height = "auto";
-    addMessage(text, "user");
-    history.push({ role: "user", parts: [{ text }] });
-
-    sendBtn.disabled = true;
-    const loadingDiv = addMessage("Thinking...", "ai");
-
-    try {
-      const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            systemInstruction: {
-              parts: [{ text: "You are Lumina, a thoughtful, clear, and concise text AI assistant similar to Claude. Format responses cleanly using Markdown when helpful." }]
+    <script>
+        // --- XAVFSIZ XOTIRA (LocalStorage xatolaridan himoya) ---
+        const safeStorage = {
+            get(key, fallback) {
+                try {
+                    const val = localStorage.getItem(key);
+                    return val !== null ? val : fallback;
+                } catch { return fallback; }
             },
-            contents: history
-          })
+            set(key, val) {
+                try { localStorage.setItem(key, val); } catch {}
+            }
+        };
+
+        // --- ADMOB INTERSTITIAL BRIDGE (APK uchun real ulanish) ---
+        let totalMessagesSent = parseInt(safeStorage.get('lumina_msg_count', '0'), 10) || 0;
+
+        function triggerAdMob() {
+            try {
+                // 1. Android WebView (Android Studio / Sketchware)
+                if (window.Android && typeof window.Android.showInterstitial === 'function') {
+                    window.Android.showInterstitial();
+                }
+                // 2. Kodular / Niotron / AppInventor
+                else if (window.AppInventor && typeof window.AppInventor.setWebViewString === 'function') {
+                    window.AppInventor.setWebViewString("SHOW_AD_" + Date.now());
+                }
+                // 3. React Native / Capacitor / WebView Bridge
+                else if (window.ReactNativeWebView && typeof window.ReactNativeWebView.postMessage === 'function') {
+                    window.ReactNativeWebView.postMessage(JSON.stringify({ action: "SHOW_INTERSTITIAL" }));
+                }
+                // 4. WebIntoApp / URL-based konverterlar uchun
+                else {
+                    history.replaceState(null, "", "#ad_" + Date.now());
+                }
+            } catch (e) {}
         }
-      );
 
-      const data = await res.json();
-      if (data.error) throw new Error(data.error.message);
+        // --- ADMIN SOZLAMALARI (Yashirin 5 marta bosish) ---
+        let tapCount = 0;
+        let tapTimer = null;
+        const trigger = document.getElementById('secret-admin-trigger');
+        const modal = document.getElementById('admin-modal');
+        const apiKeyInput = document.getElementById('api-key-input');
+        const modelSelect = document.getElementById('model-select');
 
-      const reply = data.candidates?.[0]?.content?.parts?.[0]?.text || "No response received.";
-      loadingDiv.innerHTML = marked.parse(reply);
+        let savedKey = safeStorage.get('lumina_admin_key', '');
+        let savedModel = safeStorage.get('lumina_admin_model', 'gemini-2.5-flash');
 
-      const bar = document.createElement("div");
-      bar.className = "copy-bar";
-      const btn = document.createElement("button");
-      btn.className = "copy-btn";
-      btn.textContent = "Copy";
-      btn.onclick = () => copyText(btn, reply);
-      bar.appendChild(btn);
-      loadingDiv.appendChild(bar);
+        trigger.addEventListener('click', () => {
+            tapCount++;
+            clearTimeout(tapTimer);
+            tapTimer = setTimeout(() => { tapCount = 0; }, 1500);
+            if (tapCount >= 5) {
+                tapCount = 0;
+                apiKeyInput.value = savedKey;
+                modelSelect.value = savedModel;
+                modal.style.display = 'flex';
+            }
+        });
 
-      history.push({ role: "model", parts: [{ text: reply }] });
+        document.getElementById('close-modal').addEventListener('click', () => {
+            modal.style.display = 'none';
+        });
 
-      // Har 4 ta javobdan keyin AdMob reklamani chaqirish
-      replyCount++;
-      if (replyCount % AD_EVERY_N_REPLIES === 0) {
-        setTimeout(() => triggerAdMob(), 1500);
-      }
-    } catch (err) {
-      loadingDiv.innerHTML = `<span style="color:#FCA5A5;">Error: ${err.message}</span>`;
-      history.pop();
-    } finally {
-      sendBtn.disabled = false;
-      chatEl.scrollTop = chatEl.scrollHeight;
-    }
-  }
-</script>
+        document.getElementById('save-admin').addEventListener('click', () => {
+            savedKey = apiKeyInput.value.trim();
+            savedModel = modelSelect.value;
+            safeStorage.set('lumina_admin_key', savedKey);
+            safeStorage.set('lumina_admin_model', savedModel);
+            modal.style.display = 'none';
+        });
+
+        // --- XAVFSIZ MARKDOWN FORMATLASH ---
+        function escapeHtml(str) {
+            return str
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        function formatMarkdown(text) {
+            let safe = escapeHtml(text);
+            // Kod bloklari ```...```
+            safe = safe.replace(/```[\w]*\n?([\s\S]*?)```/g, '<pre><code>$1</code></pre>');
+            // Qator ichidagi kod `...`
+            safe = safe.replace(/`([^`]+)`/g, '<code>$1</code>');
+            // Qalin yozuv **...**
+            safe = safe.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+            // Yangi qatorlar
+            return safe.replace(/\n/g, '<br>');
+        }
+
+        // --- CHATLAR RO'YXATI VA INTERFEYS ---
+        let chats = [];
+        try {
+            chats = JSON.parse(safeStorage.get('lumina_chats', '[]'));
+            if (!Array.isArray(chats)) chats = [];
+        } catch { chats = []; }
+
+        let currentChatId = null;
+        let isGenerating = false;
+        let abortController = null;
+        let greetingInterval = null;
+
+        const chatContainer = document.getElementById('chat-container');
+        const chatListEl = document.getElementById('chat-list');
+        const sidebar = document.getElementById('sidebar');
+        const sidebarOverlay = document.getElementById('sidebar-overlay');
+        const promptInput = document.getElementById('prompt-input');
+        const sendBtn = document.getElementById('send-btn');
+
+        const SEND_ICON = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"></line><polyline points="5 12 12 5 19 12"></polyline></svg>`;
+        const STOP_ICON = `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="4" width="16" height="16" rx="3"></rect></svg>`;
+
+        function setButtonState(generating) {
+            isGenerating = generating;
+            if (generating) {
+                sendBtn.innerHTML = STOP_ICON;
+                sendBtn.classList.add('stop-mode');
+            } else {
+                sendBtn.innerHTML = SEND_ICON;
+                sendBtn.classList.remove('stop-mode');
+            }
+        }
+        setButtonState(false);
+
+        function saveChats() {
+            safeStorage.set('lumina_chats', JSON.stringify(chats));
+            renderChatList();
+        }
+
+        function openSidebar() {
+            sidebar.classList.add('open');
+            sidebarOverlay.classList.add('visible');
+        }
+
+        function closeSidebar() {
+            sidebar.classList.remove('open');
+            sidebarOverlay.classList.remove('visible');
+        }
+
+        document.getElementById('menu-btn').addEventListener('click', openSidebar);
+        sidebarOverlay.addEventListener('click', closeSidebar);
+
+        function isNearBottom() {
+            return (chatContainer.scrollHeight - chatContainer.scrollTop - chatContainer.clientHeight) < 100;
+        }
+
+        function scrollToBottom(force = false) {
+            if (force || isNearBottom()) {
+                chatContainer.scrollTop = chatContainer.scrollHeight;
+            }
+        }
+
+        function createNewChat(animateGreeting = true, triggeredByUser = false) {
+            if (isGenerating && abortController) {
+                abortController.abort();
+            }
+
+            // Agar foydalanuvchi bosgan bo'lsa — AdMob reklama chaqiramiz
+            if (triggeredByUser) {
+                triggerAdMob();
+            }
+
+            // Agar hozirgi chat allaqachon bo'sh bo'lsa, yangi bo'sh chat ochib o'tirmaymiz
+            const current = chats.find(c => c.id === currentChatId);
+            if (current && current.messages.length === 0) {
+                closeSidebar();
+                return;
+            }
+
+            const newId = 'chat_' + Date.now();
+            chats.unshift({
+                id: newId,
+                title: 'Yangi suhbat',
+                messages: []
+            });
+            currentChatId = newId;
+            saveChats();
+            renderMessages(animateGreeting);
+            closeSidebar();
+        }
+
+        document.getElementById('sidebar-new-chat').addEventListener('click', () => createNewChat(true, true));
+        document.getElementById('header-new-chat').addEventListener('click', () => createNewChat(true, true));
+
+        function deleteChat(id, e) {
+            e.stopPropagation();
+            if (isGenerating && currentChatId === id && abortController) {
+                abortController.abort();
+            }
+            chats = chats.filter(c => c.id !== id);
+            if (currentChatId === id) {
+                if (chats.length > 0) {
+                    currentChatId = chats[0].id;
+                } else {
+                    createNewChat(true, false);
+                    return;
+                }
+            }
+            saveChats();
+            renderMessages(false);
+        }
+
+        function renderChatList() {
+            chatListEl.innerHTML = '';
+            chats.forEach(chat => {
+                const item = document.createElement('div');
+                item.className = 'chat-item' + (chat.id === currentChatId ? ' active' : '');
+                item.onclick = () => {
+                    if (isGenerating && abortController) abortController.abort();
+                    currentChatId = chat.id;
+                    renderChatList();
+                    renderMessages(false);
+                    closeSidebar();
+                };
+
+                const titleSpan = document.createElement('span');
+                titleSpan.className = 'chat-item-title';
+                titleSpan.textContent = chat.title;
+
+                const delBtn = document.createElement('button');
+                delBtn.className = 'delete-chat-btn';
+                delBtn.innerHTML = '&times;';
+                delBtn.onclick = (e) => deleteChat(chat.id, e);
+
+                item.appendChild(titleSpan);
+                item.appendChild(delBtn);
+                chatListEl.appendChild(item);
+            });
+        }
+
+        function createMessageElement(role, rawText, showCopy = false) {
+            const wrap = document.createElement('div');
+            wrap.className = 'message-wrap ' + (role === 'user' ? 'user' : 'ai');
+
+            const bubble = document.createElement('div');
+            bubble.className = 'message';
+            if (role === 'user') {
+                bubble.textContent = rawText;
+            } else {
+                bubble.innerHTML = formatMarkdown(rawText);
+            }
+            wrap.appendChild(bubble);
+
+            if (role !== 'user' && showCopy && rawText) {
+                addCopyButton(wrap, rawText);
+            }
+
+            return { wrap, bubble };
+        }
+
+        function addCopyButton(wrap, textToCopy) {
+            const actions = document.createElement('div');
+            actions.className = 'msg-actions';
+            const btn = document.createElement('button');
+            btn.className = 'copy-btn';
+            btn.textContent = 'Nusxalash';
+            btn.onclick = () => {
+                navigator.clipboard?.writeText(textToCopy).then(() => {
+                    btn.textContent = 'Nusxalandi ✓';
+                    setTimeout(() => { btn.textContent = 'Nusxalash'; }, 1500);
+                });
+            };
+            actions.appendChild(btn);
+            wrap.appendChild(actions);
+        }
+
+        function typeWriterEffect(element, fullText, speed = 22) {
+            clearInterval(greetingInterval);
+            return new Promise((resolve) => {
+                element.textContent = '';
+                element.classList.add('cursor-blink');
+                let i = 0;
+                greetingInterval = setInterval(() => {
+                    element.textContent += fullText.charAt(i);
+                    i++;
+                    scrollToBottom();
+                    if (i >= fullText.length) {
+                        clearInterval(greetingInterval);
+                        element.classList.remove('cursor-blink');
+                        resolve();
+                    }
+                }, speed);
+            });
+        }
+
+        function renderMessages(animateGreeting = false) {
+            clearInterval(greetingInterval);
+            chatContainer.innerHTML = '';
+            const activeChat = chats.find(c => c.id === currentChatId);
+
+            if (!activeChat || activeChat.messages.length === 0) {
+                const { wrap, bubble } = createMessageElement('ai', '', false);
+                chatContainer.appendChild(wrap);
+                const greetingText = "Assalomu alaykum! Qanday yordam kerak?";
+                if (animateGreeting) {
+                    typeWriterEffect(bubble, greetingText, 24);
+                } else {
+                    bubble.textContent = greetingText;
+                }
+                return;
+            }
+
+            activeChat.messages.forEach(msg => {
+                const { wrap } = createMessageElement(msg.role, msg.text, msg.role !== 'user');
+                chatContainer.appendChild(wrap);
+            });
+            scrollToBottom(true);
+        }
+
+        // --- JONLI OQIMLI (STREAMING) API SO'ROVI ---
+        promptInput.addEventListener('input', function() {
+            this.style.height = 'auto';
+            this.style.height = Math.min(this.scrollHeight, 120) + 'px';
+        });
+
+        async function streamGeminiResponse(historyContents, modelName, bubbleEl, signal) {
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:streamGenerateContent?alt=sse&key=${encodeURIComponent(savedKey)}`;
+            const response = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ contents: historyContents }),
+                signal
+            });
+
+            if (!response.ok) {
+                const errData = await response.json().catch(() => ({}));
+                throw new Error(errData.error?.message || "Server xatoligi");
+            }
+
+            const reader = response.body.getReader();
+            const decoder = new TextDecoder("utf-8");
+            let fullReply = "";
+            let buffer = "";
+
+            bubbleEl.innerHTML = "";
+            bubbleEl.classList.add('cursor-blink');
+
+            while (true) {
+                const { done, value } = await reader.read();
+                if (done) break;
+
+                buffer += decoder.decode(value, { stream: true });
+                const lines = buffer.split("\n");
+                buffer = lines.pop();
+
+                for (const line of lines) {
+                    if (line.startsWith("data: ")) {
+                        const jsonStr = line.slice(6).trim();
+                        if (!jsonStr || jsonStr === "[DONE]") continue;
+                        try {
+                            const parsed = JSON.parse(jsonStr);
+                            const chunkText = parsed.candidates?.[0]?.content?.parts?.[0]?.text || "";
+                            if (chunkText) {
+                                fullReply += chunkText;
+                                bubbleEl.innerHTML = formatMarkdown(fullReply);
+                                scrollToBottom();
+                            }
+                        } catch (e) {}
+                    }
+                }
+            }
+
+            bubbleEl.classList.remove('cursor-blink');
+            return fullReply || "Javob olinmadi.";
+        }
+
+        async function handleSendOrStop() {
+            if (isGenerating) {
+                if (abortController) abortController.abort();
+                return;
+            }
+
+            const text = promptInput.value.trim();
+            if (!text) return;
+
+            const activeChat = chats.find(c => c.id === currentChatId);
+            if (!activeChat) return;
+
+            // Har 10 ta xabarda AdMob reklama chaqirish
+            totalMessagesSent++;
+            safeStorage.set('lumina_msg_count', String(totalMessagesSent));
+            if (totalMessagesSent % 10 === 0) {
+                triggerAdMob();
+            }
+
+            // Birinchi xabar bo'lsa, salomlashishni tozalab chatni boshlaymiz
+            if (activeChat.messages.length === 0) {
+                clearInterval(greetingInterval);
+                chatContainer.innerHTML = '';
+                activeChat.title = text.length > 28 ? text.slice(0, 28) + '...' : text;
+            }
+
+            activeChat.messages.push({ role: 'user', text });
+            saveChats();
+
+            const { wrap: userWrap } = createMessageElement('user', text, false);
+            chatContainer.appendChild(userWrap);
+
+            promptInput.value = '';
+            promptInput.style.height = 'auto';
+            scrollToBottom(true);
+
+            const { wrap: aiWrap, bubble: aiBubble } = createMessageElement('ai', '', false);
+            aiBubble.classList.add('cursor-blink');
+            chatContainer.appendChild(aiWrap);
+            scrollToBottom(true);
+
+            if (!savedKey) {
+                setButtonState(true);
+                await typeWriterEffect(aiBubble, "Kechirasiz, xizmat vaqtincha faol emas. Birozdan so'ng qayta urinib ko'ring.", 20);
+                setButtonState(false);
+                return;
+            }
+
+            setButtonState(true);
+            abortController = new AbortController();
+
+            const historyContents = activeChat.messages.map(m => ({
+                role: m.role === 'user' ? 'user' : 'model',
+                parts: [{ text: m.text }]
+            }));
+
+            try {
+                const replyText = await streamGeminiResponse(historyContents, savedModel, aiBubble, abortController.signal);
+                activeChat.messages.push({ role: 'model', text: replyText });
+                addCopyButton(aiWrap, replyText);
+                saveChats();
+            } catch (err) {
+                if (err.name === 'AbortError') {
+                    aiBubble.classList.remove('cursor-blink');
+                    const partial = aiBubble.innerText.trim();
+                    if (partial) {
+                        activeChat.messages.push({ role: 'model', text: partial });
+                        addCopyButton(aiWrap, partial);
+                        saveChats();
+                    }
+                } else {
+                    try {
+                        const fallbackModel = savedModel === 'gemini-2.5-flash' ? 'gemini-2.0-flash' : 'gemini-2.5-flash';
+                        const fallbackReply = await streamGeminiResponse(historyContents, fallbackModel, aiBubble, abortController.signal);
+                        activeChat.messages.push({ role: 'model', text: fallbackReply });
+                        addCopyButton(aiWrap, fallbackReply);
+                        saveChats();
+                    } catch (secondErr) {
+                        aiBubble.classList.remove('cursor-blink');
+                        await typeWriterEffect(aiBubble, "Aloqa uzildi. Internetni tekshirib qayta urinib ko'ring.", 20);
+                    }
+                }
+            } finally {
+                abortController = null;
+                setButtonState(false);
+                scrollToBottom();
+            }
+        }
+
+        sendBtn.addEventListener('click', handleSendOrStop);
+        promptInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                handleSendOrStop();
+            }
+        });
+
+        // Ilova ishga tushishi
+        if (chats.length === 0) {
+            createNewChat(true, false);
+        } else {
+            currentChatId = chats[0].id;
+            renderChatList();
+            renderMessages(true);
+        }
+    </script>
 </body>
 </html>
